@@ -56,6 +56,7 @@ namespace HotelReservationSystem.Controllers
 
             //recent bookings displayed
             var recentBookings = _db.Bookings
+                .Include(b => b.Guest)
                 .OrderByDescending(b => b.CreatedAt)
                 .Take(10)
                 .ToList();

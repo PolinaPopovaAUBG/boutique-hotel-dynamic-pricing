@@ -1,0 +1,43 @@
+﻿@model List<HotelReservationSystem.Models.RoomType>
+@{
+    ViewData["Title"] = "Base Prices";
+}
+
+<h2>Base Prices per Room Type</h2>
+<p><a href="/Admin">&larr; Back to Dashboard</a></p>
+<p>The base price is the starting point of the dynamic pricing algorithm. Every change is saved in the audit log.</p>
+
+@if (TempData["Message"] != null)
+{
+    <p style="color: green;">@TempData["Message"]</p>
+}
+@if (TempData["Error"] != null)
+{
+    <p style="color: red;">@TempData["Error"]</p>
+}
+
+<table border="1" cellpadding="8">
+    <tr>
+        <th>Room Type</th>
+        <th>Capacity</th>
+        <th>Current Base Price</th>
+        <th>New Base Price</th>
+    </tr>
+    @foreach (var rt in Model)
+    {
+        <tr>
+            <td>@rt.Name</td>
+            <td>@rt.Capacity</td>
+            <td>@rt.BasePrice.ToString("C")</td>
+            <td>
+                <form method="post" asp-action="UpdateBasePrice" style="display:inline;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@rt.Id" />
+                    <input type="number" name="newPrice" min="1" max="10000" step="0.01" required style="width: 110px;" />
+                    <button type="submit">Save</button>
+                </form>
+            </td>
+        </tr>
+    }
+</table>
+

@@ -1,0 +1,42 @@
+﻿@model List<HotelReservationSystem.Models.Room>
+@{
+    ViewData["Title"] = "Room Status";
+}
+
+<h2>Room Status</h2>
+<p><a href="/FrontDesk">&larr; Back to Front Desk</a></p>
+
+@if (TempData["Message"] != null)
+{
+    <p style="color: green;">@TempData["Message"]</p>
+}
+@if (TempData["Error"] != null)
+{
+    <p style="color: red;">@TempData["Error"]</p>
+}
+
+<table border="1" cellpadding="8">
+    <tr>
+        <th>Room</th>
+        <th>Room Type</th>
+        <th>Status</th>
+        <th>Action</th>
+    </tr>
+    @foreach (var r in Model)
+    {
+        <tr>
+            <td>@r.RoomNumber</td>
+            <td>@r.RoomType?.Name</td>
+            <td>@r.Status</td>
+            <td>
+                @if (r.Status == "Dirty")
+                {
+                    <form method="post" asp-action="MarkClean" asp-route-id="@r.Id" style="display:inline;">
+                        @Html.AntiForgeryToken()
+                        <button type="submit">Mark Clean</button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+</table>

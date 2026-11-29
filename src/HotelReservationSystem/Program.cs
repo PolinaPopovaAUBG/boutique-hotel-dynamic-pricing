@@ -12,31 +12,27 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
-//register the pricing service
+//register the pricing and occupancy services
 builder.Services.AddScoped<PricingService>();
+builder.Services.AddScoped<OccupancyService>();
 
 
 
-//seed the database if empty
 builder.Services.AddSession();
 var app = builder.Build();
 
+//seed the database if empty
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     DbSeeder.Seed(db);
 }
 
-//configure HTTP request
-if (!app.Environment.IsDevelopment())
 
-
-
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    
     app.UseHsts();
 }
 

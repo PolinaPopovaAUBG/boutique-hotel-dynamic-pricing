@@ -37,25 +37,32 @@
                         }
                         @if (userId != null)
                         {
-                            @* Show Front Desk button to both Front Desk and Admin *@
-                            @if (userRole == "FrontDesk" || userRole == "Admin")
+                            @* each role sees only its own pages *@
+                            @if (userRole == "FrontDesk")
                             {
                                 <li class="nav-item">
                                     <a class="nav-link text-dark" asp-controller="FrontDesk" asp-action="Index">Front Desk</a>
                                 </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-controller="FrontDesk" asp-action="Rooms">Rooms</a>
+                                </li>
                             }
-
-                            @* Show Admin button ONLY to Admin *@
-                            @if (userRole == "Admin")
+                            else if (userRole == "Admin")
                             {
                                 <li class="nav-item">
                                     <a class="nav-link text-dark" asp-controller="Admin" asp-action="Index">Admin</a>
                                 </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-controller="Admin" asp-action="RoomPrices">Base Prices</a>
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-controller="Booking" asp-action="MyBookings">My Bookings</a>
+                                </li>
                             }
 
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Booking" asp-action="MyBookings">My Bookings</a>
-                            </li>
                             <li class="nav-item">
                                 <span class="nav-link text-dark">Hello, @userName</span>
                             </li>

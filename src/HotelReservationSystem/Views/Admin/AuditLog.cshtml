@@ -1,0 +1,38 @@
+﻿@model List<HotelReservationSystem.Models.AuditLog>
+@{
+    ViewData["Title"] = "Audit Log";
+}
+
+<h2>Audit Log</h2>
+<p><a href="/Admin">&larr; Back to Dashboard</a></p>
+<p>Every base price change is recorded here and cannot be edited.</p>
+
+@if (Model.Count == 0)
+{
+    <p>No actions recorded yet.</p>
+}
+else
+{
+    <table border="1" cellpadding="8">
+        <tr>
+            <th>Time (UTC)</th>
+            <th>User</th>
+            <th>Action</th>
+            <th>Record</th>
+            <th>Old Value</th>
+            <th>New Value</th>
+        </tr>
+        @foreach (var a in Model)
+        {
+            <tr>
+                <td>@a.Timestamp.ToString("dd MMM yyyy HH:mm")</td>
+                <td>@a.User?.Email</td>
+                <td>@a.Action</td>
+                <td>@a.Entity #@a.EntityId</td>
+                <td>@a.OldValue</td>
+                <td>@a.NewValue</td>
+            </tr>
+        }
+    </table>
+}
+

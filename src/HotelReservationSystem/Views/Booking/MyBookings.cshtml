@@ -1,9 +1,19 @@
 ﻿@model List<HotelReservationSystem.Models.Booking>
 @{
     ViewData["Title"] = "My Bookings";
+    int freeDays = ViewBag.FreeCancellationDays;
 }
 
 <h2>My Bookings</h2>
+
+@if (TempData["Message"] != null)
+{
+    <p style="color: green;">@TempData["Message"]</p>
+}
+@if (TempData["Error"] != null)
+{
+    <p style="color: red;">@TempData["Error"]</p>
+}
 
 @if (Model.Count == 0)
 {
@@ -15,6 +25,7 @@ else
     <table border="1" cellpadding="8">
         <tr>
             <th>Booking ID</th>
+            <th>Room Type</th>
             <th>Check-in</th>
             <th>Check-out</th>
             <th>Nights</th>
@@ -27,6 +38,7 @@ else
             int nights = (b.CheckOut - b.CheckIn).Days;
             <tr>
                 <td>#@b.Id</td>
+                <td>@b.RoomType?.Name</td>
                 <td>@b.CheckIn.ToString("dd MMM yyyy")</td>
                 <td>@b.CheckOut.ToString("dd MMM yyyy")</td>
                 <td>@nights</td>
@@ -36,6 +48,13 @@ else
                     @if (b.Status == "Confirmed")
                     {
                         <a href="/Booking/Success/@b.Id">View</a>
+                        <form method="post" asp-action="Cancel" asp-route-id="@b.Id" style="display:inline;"
+                              onsubmit="return confirm('Cancel booking #@b.Id?');">
+                            @Html.AntiForgeryToken()
+                            <button type="submit">Cancel</button>
+                        </form>
+                        <br />
+                        <small>Free cancellation until @b.CheckIn.AddDays(-freeDays).ToString("dd MMM yyyy")</small>
                     }
                 </td>
             </tr>

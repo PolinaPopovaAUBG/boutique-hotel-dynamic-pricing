@@ -1,9 +1,13 @@
-﻿
-@{
+﻿@{
     ViewData["Title"] = "Search Rooms";
 }
 
 <h2>Search Available Rooms</h2>
+
+@if (TempData["Error"] != null)
+{
+    <p style="color: red;">@TempData["Error"]</p>
+}
 
 <form method="get" action="/Search/Results">
     <div>
@@ -19,5 +23,6 @@
         <input type="number" name="guests" min="1" max="10" value="1" required />
     </div>
     <button type="submit">Search</button>
-    
+
 </form>
+

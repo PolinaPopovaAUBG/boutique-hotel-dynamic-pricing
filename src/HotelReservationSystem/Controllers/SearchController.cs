@@ -8,16 +8,14 @@ namespace HotelReservationSystem.Controllers
     {
         private readonly AppDbContext _db;
         private readonly PricingService _pricing;
+        private readonly OccupancyService _occupancy;
 
-
-        //When controller is created, ASP.NET injects the database context and pricing service
-        public SearchController(AppDbContext db, PricingService pricing)
+        public SearchController(AppDbContext db, PricingService pricing, OccupancyService occupancy)
         {
             _db = db;
             _pricing = pricing;
+            _occupancy = occupancy;
         }
-
-
 
         //Shows the search form to the guest: /Search
         public IActionResult Index()
@@ -25,54 +23,53 @@ namespace HotelReservationSystem.Controllers
             return View();
         }
 
-        private double CalculateOccupancyRate(int roomTypeId, DateTime checkIn, DateTime checkOut)
-        {
-            //calculation of number of total rooms
-            int totalRooms = _db.Rooms.Count(r => r.RoomTypeId == roomTypeId);
-            if (totalRooms == 0)
-                return 0; //prevent division by zero
-
-            //occupancy rate is connected to overlapping bookings
-            //to calculate hoe full the hotel is
-            int bookedRooms = _db.Bookings
-                .Where(b => b.RoomTypeId == roomTypeId &&
-                          b.Status != "Cancelled" &&
-                          b.CheckIn < checkOut &&
-                          b.CheckOut > checkIn)
-                .Select(b => b.Id)
-                .Distinct()
-                .Count();
-
-            return (double)bookedRooms / totalRooms;
-        }
-
         public IActionResult Results(DateTime checkIn, DateTime checkOut, int guests)
         {
+            var results = new List<(int Id, string Name, int Capacity, decimal Price)>();
+
+            ViewBag.CheckIn = checkIn;
+            ViewBag.CheckOut = checkOut;
+            ViewBag.Guests = guests;
+            ViewBag.Nights = 0;
+
+            //validate the input before searching
+
+            if (checkIn.Date < DateTime.Today)
+            {
+                ViewBag.Error = "Check-in date cannot be in the past.";
+                return View(results);
+            }
             if (checkOut <= checkIn)
             {
-                ViewBag.Error = "Check-in must go before check-out.";
-                return View();
+                ViewBag.Error = "Check-out date must be after the check-in date.";
+                return View(results);
+            }
+            if (guests < 1)
+            {
+                ViewBag.Error = "Number of guests must be at least 1.";
+                return View(results);
             }
 
             int nights = (checkOut - checkIn).Days;
+            int daysUntilCheckin = (checkIn - DateTime.Today).Days;
+            ViewBag.Nights = nights;
 
             //Filter room types for the number of people
+
+
             var roomTypes = _db.RoomTypes
                 .Where(rt => rt.Capacity >= guests)
                 .ToList();
 
-            //For each room type, calculated the live price
-            var results = new List<(int Id, string Name, int Capacity, decimal Price)>();
-
             foreach (var rt in roomTypes)
             {
-                //Calculate the occupancy rate for these dates
-                double occupancyRate = CalculateOccupancyRate(rt.Id, checkIn, checkOut);
+                //skip room types that are fully booked for these dates
 
-                int daysUntilCheckin = (checkIn - DateTime.Today).Days;
-                if (daysUntilCheckin < 0) daysUntilCheckin = 0;
+                if (!_occupancy.IsAvailable(rt.Id, checkIn, checkOut))
+                    continue;
 
-                // Calculate final price per night including the new values
+                double occupancyRate = _occupancy.CalculateOccupancyRate(rt.Id, checkIn, checkOut);
+
                 decimal pricePerNight = _pricing.CalculatePrice(
                     rt.BasePrice,
                     occupancyRate,
@@ -83,15 +80,10 @@ namespace HotelReservationSystem.Controllers
                 results.Add((rt.Id, rt.Name, rt.Capacity, pricePerNight));
             }
 
-            ViewBag.CheckIn = checkIn;
-            ViewBag.CheckOut = checkOut;
-            ViewBag.Guests = guests;
-            ViewBag.Nights = nights;
-
-            
             return View(results);
+
+
+
         }
     }
-    
-   
-    }
+}

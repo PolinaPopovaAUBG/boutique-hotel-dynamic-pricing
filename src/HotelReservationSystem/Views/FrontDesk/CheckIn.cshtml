@@ -7,7 +7,13 @@
 
 <h2>Check In — Booking #@booking.Id</h2>
 
+@if (TempData["Error"] != null)
+{
+    <p style="color: red;">@TempData["Error"]</p>
+}
+
 <div style="border: 1px solid #ccc; padding: 15px; max-width: 500px;">
+    <p><strong>Guest:</strong> @booking.Guest?.FirstName @booking.Guest?.LastName</p>
     <p><strong>Room Type:</strong> @roomTypeName</p>
     <p><strong>Check-in:</strong> @booking.CheckIn.ToString("dd MMM yyyy")</p>
     <p><strong>Check-out:</strong> @booking.CheckOut.ToString("dd MMM yyyy")</p>
@@ -15,7 +21,7 @@
 
     @if (availableRooms == null || availableRooms.Count == 0)
     {
-        <p style="color: red;">No rooms of this type are currently available.</p>
+        <p style="color: red;">No clean rooms of this type are available. Check the <a href="/FrontDesk/Rooms">room status page</a>.</p>
     }
     else
     {

@@ -8,6 +8,7 @@ namespace HotelReservationSystem.Data
         {
             //call this method if database is empty
             //add rooms types if empty
+
             if (!db.RoomTypes.Any())
             {
                 var types = new List<RoomType>
@@ -83,6 +84,46 @@ namespace HotelReservationSystem.Data
                 db.Rooms.AddRange(rooms);
                 db.SaveChanges();
 
+            }
+
+            //one Administrator and one Front Desk account for testing
+
+            if (!db.Users.Any(u => u.Email == "admin@hotel.com"))
+            {
+                var adminUser = new User
+                {
+                    Email = "admin@hotel.com",
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin123!"),
+                    Role = "Admin"
+                };
+                db.Staff.Add(new Staff
+                {
+                    User = adminUser,
+                    FirstName = "Hotel",
+                    LastName = "Admin",
+                    Position = "Administrator",
+                    HireDate = DateTime.Today
+                });
+                db.SaveChanges();
+            }
+
+            if (!db.Users.Any(u => u.Email == "frontdesk@hotel.com"))
+            {
+                var frontDeskUser = new User
+                {
+                    Email = "frontdesk@hotel.com",
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword("FrontDesk123!"),
+                    Role = "FrontDesk"
+                };
+                db.Staff.Add(new Staff
+                {
+                    User = frontDeskUser,
+                    FirstName = "Front",
+                    LastName = "Desk",
+                    Position = "Front Desk Agent",
+                    HireDate = DateTime.Today
+                });
+                db.SaveChanges();
             }
         }
     }

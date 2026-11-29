@@ -6,7 +6,19 @@
 }
 
 <h2>Front Desk Dashboard</h2>
-<p>Today's date: <strong>@DateTime.Today.ToString("dd MMM yyyy")</strong></p>
+<p>
+    Today's date: <strong>@DateTime.Today.ToString("dd MMM yyyy")</strong>
+    &nbsp;|&nbsp; <a href="/FrontDesk/Rooms">Room status / housekeeping</a>
+</p>
+
+@if (TempData["Message"] != null)
+{
+    <p style="color: green;">@TempData["Message"]</p>
+}
+@if (TempData["Error"] != null)
+{
+    <p style="color: red;">@TempData["Error"]</p>
+}
 
 <hr />
 
@@ -29,7 +41,7 @@ else
         {
             <tr>
                 <td>#@b.Id</td>
-                <td>Guest #@b.GuestId</td>
+                <td>Guest #@b.Guest?.FirstName @b.Guest?.LastName</td>
                 <td>@((b.CheckOut - b.CheckIn).Days)</td>
                 <td>@b.FinalPrice.ToString("C")</td>
                 <td><a href="/FrontDesk/CheckIn/@b.Id">Check In</a></td>
