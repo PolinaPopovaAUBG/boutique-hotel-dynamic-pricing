@@ -61,6 +61,9 @@ namespace HotelReservationSystem.Controllers
                 .Where(rt => rt.Capacity >= guests)
                 .ToList();
 
+            //occupancy of the whole hotel for the requested nights
+            double occupancyRate = (double)_occupancy.CalculateHotelOccupancy(checkIn, checkOut) / 100;
+
             foreach (var rt in roomTypes)
             {
                 //skip room types that are fully booked for these dates
@@ -68,8 +71,7 @@ namespace HotelReservationSystem.Controllers
                 if (!_occupancy.IsAvailable(rt.Id, checkIn, checkOut))
                     continue;
 
-                double occupancyRate = _occupancy.CalculateOccupancyRate(rt.Id, checkIn, checkOut);
-
+               
                 decimal pricePerNight = _pricing.CalculatePrice(
                     rt.BasePrice,
                     occupancyRate,

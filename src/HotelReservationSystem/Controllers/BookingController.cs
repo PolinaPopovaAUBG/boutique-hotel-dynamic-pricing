@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 using HotelReservationSystem.Data;
 using HotelReservationSystem.Services;
 using HotelReservationSystem.Models;
@@ -22,6 +23,11 @@ namespace HotelReservationSystem.Controllers
             _occupancy = occupancy;
         }
 
+        private string? GetRole()
+        {
+            return HttpContext.Session.GetString("Role");
+        }
+
         //returns the guest record of the logged-in user, or null
         private Guest? GetCurrentGuest()
         {
@@ -30,6 +36,38 @@ namespace HotelReservationSystem.Controllers
                 return null;
 
             return _db.Guests.FirstOrDefault(g => g.UserId == userId);
+        }
+
+        //front desk booking: use the guest with this email, or create a new guest account
+        private Guest? FindOrCreateGuest(string firstName, string lastName, string email, string? phone, out string? error)
+        {
+            error = null;
+
+            var user = _db.Users.FirstOrDefault(u => u.Email == email);
+            if (user != null)
+            {
+                var existingGuest = _db.Guests.FirstOrDefault(g => g.UserId == user.Id);
+                if (existingGuest == null)
+                    error = "This email belongs to a staff account. Please use the guest's own email.";
+                return existingGuest;
+            }
+
+            //new guest: random password, the guest does not log in until he/she sets one
+            var newUser = new User
+            {
+                Email = email,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString()),
+                Role = "Guest"
+            };
+            var guest = new Guest
+            {
+                User = newUser,
+                FirstName = firstName,
+                LastName = lastName,
+                Phone = phone
+            };
+            _db.Guests.Add(guest);
+            return guest;
         }
 
         //checks the dates and availability, returns an error message or null
@@ -49,7 +87,7 @@ namespace HotelReservationSystem.Controllers
         {
             int nights = (checkOut - checkIn).Days;
             int daysUntilCheckin = (checkIn - DateTime.Today).Days;
-            double occupancyRate = _occupancy.CalculateOccupancyRate(roomType.Id, checkIn, checkOut);
+            double occupancyRate = (double)_occupancy.CalculateHotelOccupancy(checkIn, checkOut) / 100;
 
             return _pricing.CalculatePrice(roomType.BasePrice, occupancyRate, daysUntilCheckin, checkIn, nights);
         }
@@ -66,9 +104,11 @@ namespace HotelReservationSystem.Controllers
                 return RedirectToAction("Login", "Account");
             }
 
-            if (GetCurrentGuest() == null)
+            //guests book for themselves, front desk books for a guest, admin does not book
+            bool isFrontDesk = GetRole() == "FrontDesk";
+            if (!isFrontDesk && (GetRole() != "Guest" || GetCurrentGuest() == null))
             {
-                TempData["Error"] = "Only guest accounts can make bookings.";
+                TempData["Error"] = "Only guests and Front Desk staff can make bookings.";
                 return RedirectToAction("Index", "Search");
             }
 
@@ -88,17 +128,31 @@ namespace HotelReservationSystem.Controllers
             ViewBag.CheckOut = checkOut;
             ViewBag.Nights = (checkOut - checkIn).Days;
             ViewBag.FinalPrice = CalculatePricePerNight(roomType, checkIn, checkOut);
+            ViewBag.IsFrontDesk = isFrontDesk;
 
             return View();
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Confirm(int roomTypeId, DateTime checkIn, DateTime checkOut)
+        public IActionResult Confirm(int roomTypeId, DateTime checkIn, DateTime checkOut,
+            string? firstName, string? lastName, string? email, string? phone)
         {
-            var guest = GetCurrentGuest();
-            if (guest == null)
-                return RedirectToAction("Login", "Account");
+            bool isFrontDesk = GetRole() == "FrontDesk";
+
+            Guest? guest = null;
+            if (!isFrontDesk)
+            {
+                guest = GetCurrentGuest();
+                if (guest == null || GetRole() != "Guest")
+                    return RedirectToAction("Login", "Account");
+            }
+            else if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName) ||
+                     string.IsNullOrWhiteSpace(email) || !new EmailAddressAttribute().IsValid(email))
+            {
+                TempData["Error"] = "Please enter the guest's first name, last name and a valid email.";
+                return RedirectToAction("Create", new { roomTypeId, checkIn = checkIn.ToString("yyyy-MM-dd"), checkOut = checkOut.ToString("yyyy-MM-dd") });
+            }
 
             var roomType = _db.RoomTypes.FirstOrDefault(rt => rt.Id == roomTypeId);
             if (roomType == null)
@@ -115,13 +169,24 @@ namespace HotelReservationSystem.Controllers
             int nights = (checkOut - checkIn).Days;
             decimal total = CalculatePricePerNight(roomType, checkIn, checkOut) * nights;
 
-            //booking and payment are saved together - if one fails, nothing is saved (NFR-04)
+            //guest, booking and payment are saved together - if one fails, nothing is saved (NFR-04)
             using var transaction = _db.Database.BeginTransaction();
             try
             {
+                if (isFrontDesk)
+                {
+                    guest = FindOrCreateGuest(firstName!.Trim(), lastName!.Trim(), email!.Trim(), phone, out string? guestError);
+                    if (guest == null)
+                    {
+                        transaction.Rollback();
+                        TempData["Error"] = guestError;
+                        return RedirectToAction("Create", new { roomTypeId, checkIn = checkIn.ToString("yyyy-MM-dd"), checkOut = checkOut.ToString("yyyy-MM-dd") });
+                    }
+                }
+
                 var booking = new Booking
                 {
-                    GuestId = guest.Id,
+                    Guest = guest!,
                     RoomTypeId = roomTypeId,
                     CheckIn = checkIn,
                     CheckOut = checkOut,
@@ -144,6 +209,12 @@ namespace HotelReservationSystem.Controllers
                 _db.SaveChanges();
 
                 transaction.Commit();
+
+                if (isFrontDesk)
+                {
+                    TempData["Message"] = $"Booking #{booking.Id} created for {guest!.FirstName} {guest.LastName} ({total:C}).";
+                    return RedirectToAction("Index", "FrontDesk");
+                }
                 return RedirectToAction("Success", new { id = booking.Id });
             }
             catch (Exception)
@@ -233,4 +304,3 @@ namespace HotelReservationSystem.Controllers
         }
     }
 }
-

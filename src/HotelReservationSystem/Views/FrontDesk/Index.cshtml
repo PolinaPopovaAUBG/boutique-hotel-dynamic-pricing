@@ -9,6 +9,11 @@
 <p>
     Today's date: <strong>@DateTime.Today.ToString("dd MMM yyyy")</strong>
     &nbsp;|&nbsp; <a href="/FrontDesk/Rooms">Room status / housekeeping</a>
+    &nbsp;|&nbsp; <a href="/Search">New reservation</a>
+</p>
+<p style="font-size: 1.2em;">
+    Tonight's occupancy: <strong>@ViewBag.OccupancyTonight%</strong>
+    (@ViewBag.RoomsSoldTonight of @ViewBag.TotalRooms rooms)
 </p>
 
 @if (TempData["Message"] != null)
@@ -41,7 +46,7 @@ else
         {
             <tr>
                 <td>#@b.Id</td>
-                <td>Guest #@b.Guest?.FirstName @b.Guest?.LastName</td>
+                <td>@b.Guest?.FirstName @b.Guest?.LastName</td>
                 <td>@((b.CheckOut - b.CheckIn).Days)</td>
                 <td>@b.FinalPrice.ToString("C")</td>
                 <td><a href="/FrontDesk/CheckIn/@b.Id">Check In</a></td>
@@ -70,7 +75,7 @@ else
         {
             <tr>
                 <td>#@b.Id</td>
-                <td>Guest #@b.GuestId</td>
+                <td>@b.Guest?.FirstName @b.Guest?.LastName</td>
                 <td>Room @(b.AssignedRoom?.RoomNumber ?? "None")</td>
                 <td>@b.CheckOut.ToString("dd MMM yyyy")</td>
             </tr>
@@ -98,7 +103,7 @@ else
         {
             <tr>
                 <td>#@b.Id</td>
-                <td>Guest #@b.GuestId</td>
+                <td>@b.Guest?.FirstName @b.Guest?.LastName</td>
                 <td>Room @(b.AssignedRoom?.RoomNumber ?? "None")</td>
                 <td>
                     <form method="post" asp-action="CheckOut" asp-route-id="@b.Id" style="display:inline;">

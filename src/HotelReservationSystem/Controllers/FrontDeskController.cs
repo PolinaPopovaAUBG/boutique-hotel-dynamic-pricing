@@ -2,16 +2,19 @@
 using HotelReservationSystem.Data;
 using HotelReservationSystem.Models;
 using Microsoft.EntityFrameworkCore;
+using HotelReservationSystem.Services;
 
 namespace HotelReservationSystem.Controllers
 {
     public class FrontDeskController : Controller
     {
         private readonly AppDbContext _db;
+        private readonly OccupancyService _occupancy;
 
-        public FrontDeskController(AppDbContext db)
+        public FrontDeskController(AppDbContext db, OccupancyService occupancy)
         {
             _db = db;
+            _occupancy = occupancy;
         }
 
         //only Front Desk staff - the Administrator has his/her own pages
@@ -34,7 +37,7 @@ namespace HotelReservationSystem.Controllers
                 .Where(b => b.CheckIn.Date == today && b.Status == "Confirmed")
                 .ToList();
 
-            //stayovers: checked-in reservations
+            //stayovers - checked-in reservations
             var inHouse = _db.Bookings
                 .Include(b => b.Guest)
                 .Include(b => b.AssignedRoom)
@@ -51,6 +54,11 @@ namespace HotelReservationSystem.Controllers
             ViewBag.Arrivals = arrivals;
             ViewBag.InHouse = inHouse;
             ViewBag.Departures = departures;
+
+            //tonight's occupancy for the whole hotel
+            ViewBag.RoomsSoldTonight = _occupancy.CountRoomNightsSold(today, today.AddDays(1));
+            ViewBag.TotalRooms = _db.Rooms.Count();
+            ViewBag.OccupancyTonight = _occupancy.CalculateHotelOccupancy(today, today.AddDays(1));
 
             return View();
         }

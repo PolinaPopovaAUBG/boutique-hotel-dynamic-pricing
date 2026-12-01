@@ -2,7 +2,7 @@
 
 namespace HotelReservationSystem.Services
 {
-    //One place for occupancy and availability, used by Search and Booking
+    //One place for occupancy and availability, used by Search, Booking, Front Desk and Admin
     public class OccupancyService
     {
         private readonly AppDbContext _db;
@@ -27,19 +27,41 @@ namespace HotelReservationSystem.Services
                                            b.CheckOut > checkIn);
         }
 
-        public double CalculateOccupancyRate(int roomTypeId, DateTime checkIn, DateTime checkOut)
-        {
-            int totalRooms = CountRooms(roomTypeId);
-            if (totalRooms == 0)
-                return 0;
-
-            return (double)CountBookedRooms(roomTypeId, checkIn, checkOut) / totalRooms;
-        }
+        //occupancy of one room type - used by the pricing algorithm
+       
 
         public bool IsAvailable(int roomTypeId, DateTime checkIn, DateTime checkOut)
         {
             return CountBookedRooms(roomTypeId, checkIn, checkOut) < CountRooms(roomTypeId);
         }
+
+        //room nights sold in the whole hotel between "from" and "to"
+        //example: a 3-night booking inside the period counts as 3
+        public int CountRoomNightsSold(DateTime from, DateTime to)
+        {
+            var bookings = _db.Bookings
+                .Where(b => b.Status != "Cancelled" && b.CheckIn < to && b.CheckOut > from)
+                .ToList();
+
+            int nights = 0;
+            foreach (var b in bookings)
+            {
+                //only count the nights that fall inside the period
+                DateTime start = b.CheckIn > from ? b.CheckIn : from;
+                DateTime end = b.CheckOut < to ? b.CheckOut : to;
+                nights += (end.Date - start.Date).Days;
+            }
+            return nights;
+        }
+
+        //hotel occupancy in % = room nights sold / room nights available
+        public decimal CalculateHotelOccupancy(DateTime from, DateTime to)
+        {
+            int roomNightsAvailable = _db.Rooms.Count() * (to.Date - from.Date).Days;
+            if (roomNightsAvailable == 0)
+                return 0;
+
+            return Math.Round(CountRoomNightsSold(from, to) * 100m / roomNightsAvailable, 1);
+        }
     }
 }
-

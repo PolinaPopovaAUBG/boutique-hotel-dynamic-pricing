@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using HotelReservationSystem.Data;
 using HotelReservationSystem.Models;
+using HotelReservationSystem.Services;
 using System.Globalization;
 using System.Text;
 
@@ -10,10 +11,12 @@ namespace HotelReservationSystem.Controllers
     public class AdminController : Controller
     {
         private readonly AppDbContext _db;
+        private readonly OccupancyService _occupancy;
 
-        public AdminController(AppDbContext db)
+        public AdminController(AppDbContext db, OccupancyService occupancy)
         {
             _db = db;
+            _occupancy = occupancy;
         }
 
         //only allow admin
@@ -49,20 +52,27 @@ namespace HotelReservationSystem.Controllers
             if (!IsAdminLoggedIn())
                 return RedirectToAction("Login", "Account");
 
-            //net revenue = payments minus refunds
-            var totalRevenue = _db.Payments
-                .Where(p => p.Status == "Completed" || p.Status == "Refunded")
-                .Sum(p => p.Amount - p.RefundAmount);
+            var today = DateTime.Today;
+            var monthStart = new DateTime(today.Year, today.Month, 1);
+            var yearStart = new DateTime(today.Year, 1, 1);
+
+            //net revenue = payments minus refunds, grouped by the date the payment was made
+            var payments = _db.Payments.Where(p => p.Status == "Completed" || p.Status == "Refunded");
+
+            ViewBag.RevenueMonth = payments.Where(p => p.PaidAt >= monthStart).Sum(p => p.Amount - p.RefundAmount);
+            ViewBag.RevenueYear = payments.Where(p => p.PaidAt >= yearStart).Sum(p => p.Amount - p.RefundAmount);
+            ViewBag.RevenueTotal = payments.Sum(p => p.Amount - p.RefundAmount);
+
+            //occupancy of the whole hotel
+            ViewBag.OccupancyTonight = _occupancy.CalculateHotelOccupancy(today, today.AddDays(1));
+            ViewBag.OccupancyMonth = _occupancy.CalculateHotelOccupancy(monthStart, monthStart.AddMonths(1));
 
             //recent bookings displayed
-            var recentBookings = _db.Bookings
+            ViewBag.RecentBookings = _db.Bookings
                 .Include(b => b.Guest)
                 .OrderByDescending(b => b.CreatedAt)
                 .Take(10)
                 .ToList();
-
-            ViewBag.TotalRevenue = totalRevenue;
-            ViewBag.RecentBookings = recentBookings;
 
             return View();
         }

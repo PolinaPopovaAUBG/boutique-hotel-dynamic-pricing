@@ -54,7 +54,14 @@ else
                             <button type="submit">Cancel</button>
                         </form>
                         <br />
-                        <small>Free cancellation until @b.CheckIn.AddDays(-freeDays).ToString("dd MMM yyyy")</small>
+                        @if (b.CheckIn.AddDays(-freeDays) >= DateTime.Today)
+                        {
+                            <small>Free cancellation until @b.CheckIn.AddDays(-freeDays).ToString("dd MMM yyyy")</small>
+                        }
+                        else
+                        {
+                            <small>Non-refundable if cancelled now</small>
+                        }
                     }
                 </td>
             </tr>
