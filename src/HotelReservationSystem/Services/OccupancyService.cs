@@ -1,4 +1,5 @@
 ﻿using HotelReservationSystem.Data;
+using HotelReservationSystem.Models;
 
 namespace HotelReservationSystem.Services
 {
@@ -63,5 +64,7 @@ namespace HotelReservationSystem.Services
 
             return Math.Round(CountRoomNightsSold(from, to) * 100m / roomNightsAvailable, 1);
         }
+        
     }
 }
+

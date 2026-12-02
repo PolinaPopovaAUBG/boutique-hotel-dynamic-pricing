@@ -170,6 +170,7 @@ namespace HotelReservationSystem.Controllers
             decimal total = CalculatePricePerNight(roomType, checkIn, checkOut) * nights;
 
             //guest, booking and payment are saved together - if one fails, nothing is saved (NFR-04)
+
             using var transaction = _db.Database.BeginTransaction();
             try
             {

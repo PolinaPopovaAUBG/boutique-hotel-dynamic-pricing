@@ -23,9 +23,12 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Search" asp-action="Index">Search</a>
-                        </li>
+                        @if (Context.Session.GetString("Role") != "Admin")
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Search" asp-action="Index">Search</a>
+                            </li>
+                        }
                     </ul>
 
                     <!-- RIGHT SIDE NAVBAR (Auth State) -->
